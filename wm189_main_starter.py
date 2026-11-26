@@ -55,12 +55,25 @@ def build_dependency_graph(tasks, dependencies):
 def compute_adjusted_scores(tasks, dependencies, policy):
     """
     Compute adjusted task scores.
-
-    Students must design and justify their own scoring formula.
-    This function should return a dictionary:
-        task_id -> adjusted_score
     """
-    raise NotImplementedError("Students must implement adjusted score calculation.")
+    # Define Dictionary To return
+    scores = {}
+    max_deadline = max(float(t['deadline']) for t in tasks)
+    # Loop through each task and calculate adjusted score based on the policy
+    for task in tasks:
+        deadline_bonus = (max_deadline - float(task['deadline'])) * float(policy['weight_deadline'])
+        tasks_unlocked = len(dependencies.get(task['task_id'],[]))
+        total_unlock_bonus = tasks_unlocked * float(policy['dependency_unlock_bonus'])
+        # Calculate adjusted score based on the policy weights and task attributes
+        adjusted_score = (float(task['base_value']) * float(policy['weight_value']))+ deadline_bonus + total_unlock_bonus - (float(task['difficulty']) * float(policy['weight_difficulty'])) - (float(task['risk_level']) * float(policy['weight_risk']))
+        # Add mandatory bonus if the task is mandatory
+        if str(task['mandatory']).lower() == "yes":
+            adjusted_score += float(policy['mandatory_bonus'])
+        scores[task['task_id']] = round(adjusted_score,2)
+        task['adjusted_score'] = adjusted_score
+    # Return the dictionary of adjusted scores
+    return scores
+
 
 
 def greedy_strategy(tasks, dependencies, policy):
@@ -115,6 +128,7 @@ def summarise_dataset(tasks, dependencies, policy):
     print()
 
 
+
 def main():
     if len(sys.argv) != 2:
         print("Usage: python coursework_starter.py <student_id>")
@@ -126,6 +140,7 @@ def main():
     graph = build_dependency_graph(tasks, dependencies)
 
     summarise_dataset(tasks, dependencies, policy)
+    print(compute_adjusted_scores(tasks, graph, policy))
 
     print("Dependency graph loaded.")
     print("Students should now implement at least two strategies and compare them.")
