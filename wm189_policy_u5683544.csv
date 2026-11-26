@@ -1,0 +1,2 @@
+available_hours,max_tasks,weight_value,weight_deadline,weight_risk,weight_difficulty,dependency_unlock_bonus,mandatory_bonus,mandatory_rule,priority_policy,tie_break_rule
+81,23,1.95,1.25,0.88,0.5,4,14,must_include_if_feasible,earliest_deadline,highest_base_value_first
