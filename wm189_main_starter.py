@@ -327,24 +327,62 @@ def main():
 
     tasks, dependencies, policy = load_dataset(student_id)
     graph = build_dependency_graph(tasks, dependencies)
+    scores = compute_adjusted_scores(tasks, graph, policy)
+
 
     summarise_dataset(tasks, dependencies, policy)
+    greedy_selected_tasks, greedy_rejected_tasks, greedy_best_hours, greedy_best_no_tasks = greedy_strategy(tasks, dependencies, policy)
+    print("GREEDY STRATEGY:")
+    print('Selected Tasks:',greedy_selected_tasks,)
+    print()
+    print('Rejected Tasks:',greedy_rejected_tasks,)
+    print()
+    print('Best Hours Used:', greedy_best_hours,)
+    print()
+    print('Best Number of Tasks:',greedy_best_no_tasks)
+    print()
+    print("Greedy total score:", round(sum(scores[t] for t in greedy_selected_tasks), 2))
+    print()
+    print()
+    print("-----------------------------------")
+    print("VALIDATING GREEDY DEPENDENCIES:")
+    print(validate_dependencies(greedy_selected_tasks,greedy_selected_tasks, dependencies))
+    print()
+
+
+    backtracking_selected_tasks, backtracking_rejected_tasks, backtracking_best_hours,backtracking_best_no_tasks= backtracking_strategy(tasks, dependencies, policy)
+    print("-----------------------------------")
+    print("BACKTRACKING STRATEGY:")
+    print('Selected Tasks:',backtracking_selected_tasks,)
+    print()
+    print('Rejected Tasks:',backtracking_rejected_tasks,)
+    print()
+    print('Best Hours Used:',backtracking_best_hours,)
+    print()
+    print('Best Number of Tasks:',backtracking_best_no_tasks)
+    print()
+    print("Backtracking total score:", round(sum(scores[t] for t in backtracking_selected_tasks), 2))
+    print()
+    print()
+
+    print("-----------------------------------")
+    print("VALIDATING BACKTRACKING DEPENDENCIES:")
+    print(validate_dependencies(backtracking_selected_tasks,backtracking_selected_tasks, dependencies))
+    print("Dependency graph loaded.")
    # print(compute_adjusted_scores(tasks, graph, policy))
-    task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
+    #task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
    # print("Must-include tasks:", must_include_tasks)
    # print(greedy_strategy(tasks, dependencies, policy))
     #test_backtrack_search()
    # print(backtracking_strategy(tasks, dependencies, policy))
-    test_dependencies = [{'predecessor_task': 'A', 'successor_task': 'B'},
-            {'predecessor_task': 'B', 'successor_task': 'C'}]
+    #test_dependencies = [{'predecessor_task': 'A', 'successor_task': 'B'},
+        #    {'predecessor_task': 'B', 'successor_task': 'C'}]
 
-    print(validate_dependencies(['A', 'B', 'C'], ['A', 'B', 'C'], test_dependencies))
-    print(validate_dependencies(['A', 'B', 'C'], ['B', 'A', 'C'], test_dependencies))
-    print(validate_dependencies(['B', 'C'], ['B', 'C'], test_dependencies))
-    print(validate_dependencies(['A', 'B', 'C'], ['A', 'B'], test_dependencies))
-    print("Dependency graph loaded.")
-    print("Students should now implement at least two strategies and compare them.")
-
+    #print(validate_dependencies(['A', 'B', 'C'], ['A', 'B', 'C'], test_dependencies))
+    #print(validate_dependencies(['A', 'B', 'C'], ['B', 'A', 'C'], test_dependencies))
+    #print(validate_dependencies(['B', 'C'], ['B', 'C'], test_dependencies))
+    #print(validate_dependencies(['A', 'B', 'C'], ['A', 'B'], test_dependencies))
+    #print("Dependency graph loaded.")
 
 if __name__ == "__main__":
     main()
