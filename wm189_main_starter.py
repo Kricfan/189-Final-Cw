@@ -254,7 +254,27 @@ def backtracking_strategy(tasks, dependencies, policy):
         remaining_max_score.append(0)
     for j in reversed(range(len(candidates))):
        remaining_max_score[j] = scores[candidates[j]] + remaining_max_score[j+1]
-    print(initial_tasks, initial_hours, len(candidates), len(remaining_max_score), remaining_max_score[0], remaining_max_score[-1])
+    # print(initial_tasks, initial_hours, len(candidates), len(remaining_max_score), remaining_max_score[0], remaining_max_score[-1])
+
+    # Step 5 - Setup variables to hold best current schedule
+    best_tasks = initial_tasks.copy()
+    best_hours = initial_hours
+    best_score = initial_score
+
+    # Step 6 - Build + Run Recursion
+    context = {'candidates': candidates,'remaining_max_score': remaining_max_score,
+               'task_search': task_search, 'prerequisite_dict': prerequisite_dict, 'scores': scores,
+                 'max_hours': max_hours, 'max_tasks': max_tasks}
+    best = {'tasks': initial_tasks.copy(), 'hours': initial_hours, 'score': initial_score}
+    backtrack_search(0, initial_tasks.copy(), initial_set.copy(), initial_hours, initial_score, best,
+                     context)
+    selected_tasks = best['tasks']
+    best_set = set(selected_tasks)
+    rejected_tasks = []
+    for task in task_search:
+       if task not in best_set:
+          rejected_tasks.append(task)
+    return selected_tasks, rejected_tasks, best['hours'], len(selected_tasks)
 
 
 def validate_dependencies(selected_task_ids, schedule_order, dependencies):
@@ -299,7 +319,7 @@ def main():
    # print("Must-include tasks:", must_include_tasks)
    # print(greedy_strategy(tasks, dependencies, policy))
     #test_backtrack_search()
-    backtracking_strategy(tasks, dependencies, policy)
+    print(backtracking_strategy(tasks, dependencies, policy))
 
     print("Dependency graph loaded.")
     print("Students should now implement at least two strategies and compare them.")
