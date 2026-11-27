@@ -74,6 +74,38 @@ def compute_adjusted_scores(tasks, dependencies, policy):
     # Return the dictionary of adjusted scores
     return scores
 
+def prepare_task_data(tasks, dependencies):
+  "Builds dictionary to lookup tasks"
+
+  task_search = {}
+  for task in tasks:
+    task_search[task["task_id"]] = task
+
+  # Dictionary of Pre-requisites
+  prerequisite_dict = {}
+  for task in tasks:
+    prerequisite_dict[task["task_id"]] = []
+  for edge in dependencies:
+    predecessor = edge["predecessor_task"]
+    successor = edge["successor_task"]
+    prerequisite_dict[successor].append(predecessor)
+
+  # Include optional tasks if it's a prerequisite of a mandatory task
+  must_include_tasks = []
+  for task in tasks:
+    if task["mandatory"].lower() == "yes":
+      must_include_tasks.append(task["task_id"])
+
+  added_prerequisite = True
+  while added_prerequisite:
+    added_prerequisite = False
+    for each_task in must_include_tasks:
+      for req in prerequisite_dict[each_task]:
+        if req not in must_include_tasks:
+          must_include_tasks.append(req)
+          added_prerequisite = True
+
+  return task_search, prerequisite_dict, must_include_tasks
 
 
 def greedy_strategy(tasks, dependencies, policy):
@@ -140,7 +172,9 @@ def main():
     graph = build_dependency_graph(tasks, dependencies)
 
     summarise_dataset(tasks, dependencies, policy)
-    print(compute_adjusted_scores(tasks, graph, policy))
+   # print(compute_adjusted_scores(tasks, graph, policy))
+    task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
+    print("Must-include tasks:", must_include_tasks)
 
     print("Dependency graph loaded.")
     print("Students should now implement at least two strategies and compare them.")
