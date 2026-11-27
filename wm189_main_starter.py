@@ -330,6 +330,37 @@ def test_case_4():
    else:
       print("No Cycle detected")
 
+def test_case_5():
+   """Test Case 5 - Compare both algorithms on greedy failure data"""
+   test_tasks = read_csv("wm189_greedy_failure_tasks_u5683544.csv")
+   test_dependencies = read_csv("wm189_greedy_failure_dependencies_u5683544.csv")
+   test_policy = {'available_hours':'10','max_tasks':'4',
+                  'weight_value':'1','weight_risk':'0', 'weight_difficulty':'0',
+                  'mandatory_bonus':'0','weight_deadline':'0','dependency_unlock_bonus':'0'}
+   print("-----------------------------------")
+   print("BACKTRACKING STRATEGY ON GREEDY FAILURE DATA:")
+   print()
+   b_selected,b_rejected,b_hours,b_tasks =backtracking_strategy(test_tasks, test_dependencies, test_policy)
+   print('Selected Tasks:',b_selected)
+   print('Rejected Tasks:',b_rejected)
+   print('Hours Used:',b_hours,)
+   print('Number of Tasks:',b_tasks)
+   print()
+   test_scores = compute_adjusted_scores(test_tasks, build_dependency_graph(test_tasks, test_dependencies), test_policy)
+   print('Total score:', sum(test_scores[t] for t in b_selected))
+   print()
+   print()
+   print("-----------------------------------")
+   print("GREEDY STRATEGY ON GREEDY FAILURE DATA:")
+   print()
+   g_selected,g_rejected,g_hours,g_tasks = greedy_strategy(test_tasks,test_dependencies, test_policy)
+   print('Selected Tasks:',g_selected)
+   print('Rejected Tasks:',g_rejected)
+   print('Hours Used:',g_hours,)
+   print('Number of Tasks:',g_tasks)
+   print()
+   test_scores = compute_adjusted_scores(test_tasks, build_dependency_graph(test_tasks, test_dependencies), test_policy)
+   print('Total score:', sum(test_scores[t] for t in g_selected))
 
 
 def summarise_dataset(tasks, dependencies, policy):
@@ -402,8 +433,12 @@ def main():
 
     print()
     print("-----------------------------------")
-    print("TEST CASE 4")
+    print("TEST CASE 4 - INVALID CYCLE DETECTION")
     test_case_4()
+
+    print("-----------------------------------")
+    print("TEST CASE 5 - COMPARISON OF BOTH STRATEGIES")
+    test_case_5()
     print("Dependency graph loaded.")
    # print(compute_adjusted_scores(tasks, graph, policy))
     #task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
