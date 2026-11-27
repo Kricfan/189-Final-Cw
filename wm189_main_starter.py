@@ -157,14 +157,42 @@ def greedy_strategy(tasks, dependencies, policy):
     rejected_tasks = [t['task_id'] for t in tasks if t['task_id'] not in selected_set]
     return selected_tasks, rejected_tasks, task_hours, len(selected_tasks)
 
+def backtrack_search(index, current_tasks, current_set, current_hours, current_score, best,
+                     context):
+   " Backtracking search with pruning to find the best task selection "
 
-def dynamic_programming_strategy(tasks, dependencies, policy):
-    """
-    Optional advanced strategy.
+   if current_score > best['score']:
+      best['score'], best['hours'], best['tasks'] = current_score, current_hours, current_tasks.copy()
 
-    Students may implement a knapsack-style DP approach here.
-    """
-    raise NotImplementedError("Students may implement a DP strategy here.")
+   if index == len(context['candidates']) or context['max_tasks'] == len(current_tasks):
+      return
+   if current_score + context['remaining_max_score'][index] <= best['score']:
+      return
+   task_id = context['candidates'][index]
+   duration = int(context['task_search'][task_id]['duration'])
+   score = context['scores'][task_id]
+   if current_hours + duration <= context['max_hours'] and all( req in current_set for req in context['prerequisite_dict'][task_id]):
+      current_tasks.append(task_id)
+      current_set.add(task_id)
+      backtrack_search(index + 1, current_tasks, current_set, current_hours + duration, current_score + score, best,
+                     context)
+      current_tasks.pop()
+      current_set.remove(task_id)
+   backtrack_search(index + 1, current_tasks, current_set, current_hours, current_score, best,
+                         context)
+"""def test_backtrack_search():
+    context = {
+        'candidates': ['A', 'B', 'C'],
+        'remaining_max_score': [145, 85, 45, 0],
+        'task_search': {'A': {'duration': '6'}, 'B': {'duration': '5'}, 'C': {'duration': '5'}},
+        'prerequisite_dict': {'A': [], 'B': [], 'C': ['B']},
+        'scores': {'A': 60, 'B': 40, 'C': 45},
+        'max_hours': 10,
+        'max_tasks': 3,
+    }
+    best_result = {'score': 0, 'hours': 0, 'tasks': []}
+    backtrack_search(0, [], set(), 0, 0, best_result, context)
+    print(best_result)"""
 
 
 def backtracking_strategy(tasks, dependencies, policy):
@@ -216,7 +244,8 @@ def main():
    # print(compute_adjusted_scores(tasks, graph, policy))
     task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
    # print("Must-include tasks:", must_include_tasks)
-    print(greedy_strategy(tasks, dependencies, policy))
+   # print(greedy_strategy(tasks, dependencies, policy))
+    #test_backtrack_search()
 
     print("Dependency graph loaded.")
     print("Students should now implement at least two strategies and compare them.")
