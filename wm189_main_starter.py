@@ -1,4 +1,5 @@
 import csv
+from operator import itemgetter
 import sys
 from pathlib import Path
 from collections import defaultdict
@@ -114,7 +115,47 @@ def greedy_strategy(tasks, dependencies, policy):
 
     Students must decide the greedy rule, justify it, and implement it.
     """
-    raise NotImplementedError("Students must implement a greedy strategy.")
+    # Step 1 - Building a graph and calculating adjusted scores
+    graph = build_dependency_graph(tasks, dependencies)
+    scores = compute_adjusted_scores(tasks, graph, policy)
+
+    # Steps 2 - Task lookup, pre-requisites dictionary and must-include tasks
+    task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
+
+    # Step 3 - Find Rank of each value based on adjusted_score/duration (sorted list)
+    sorted_scores = dict(sorted(scores.items(), key = itemgetter(1)))
+    scores_per_hour = {key: value/int(task_search[key]['duration']) for key, value in sorted_scores.items()}
+
+    # Step 4 - Create Tracking Variables
+    selected_tasks = []
+    selected_set = set()
+    task_hours = 0
+    max_hours = int(policy['available_hours'])
+    max_tasks = int(policy['max_tasks'])
+
+    # Step 5 - Include optional tasks if its a prerequisite of a mandatory task
+    must_include_set = set(must_include_tasks)
+    ranked_tasks = sorted(scores_per_hour.keys(),key=lambda taskid: (taskid in must_include_set, scores_per_hour[taskid]),reverse=True)
+    # Step 6 - Scan through list of tasks in order, check prerequisites and make sure duration is less than 81
+    added_task = True
+    while added_task:
+        added_task = False
+        for task_id in ranked_tasks:
+            if task_id in selected_set:
+                continue
+
+            if all( req in selected_set for req in prerequisite_dict[task_id]):
+                duration = int(task_search[task_id]['duration'])
+                if task_hours + duration <= max_hours:
+                    if len(selected_tasks) <= max_tasks:
+                        selected_tasks.append(task_id)
+                        selected_set .add(task_id)
+                        task_hours += duration
+                        added_task = True
+
+    # Step 7 - Return
+    rejected_tasks = [t['task_id'] for t in tasks if t['task_id'] not in selected_set]
+    return selected_tasks, rejected_tasks, task_hours, len(selected_tasks)
 
 
 def dynamic_programming_strategy(tasks, dependencies, policy):
@@ -174,7 +215,8 @@ def main():
     summarise_dataset(tasks, dependencies, policy)
    # print(compute_adjusted_scores(tasks, graph, policy))
     task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
-    print("Must-include tasks:", must_include_tasks)
+   # print("Must-include tasks:", must_include_tasks)
+    print(greedy_strategy(tasks, dependencies, policy))
 
     print("Dependency graph loaded.")
     print("Students should now implement at least two strategies and compare them.")
