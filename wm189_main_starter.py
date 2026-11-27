@@ -201,7 +201,60 @@ def backtracking_strategy(tasks, dependencies, policy):
 
     Students may implement backtracking with pruning here.
     """
-    raise NotImplementedError("Students may implement a backtracking strategy here.")
+    graph = build_dependency_graph(tasks, dependencies)
+    scores = compute_adjusted_scores(tasks, graph, policy)
+
+    # Step 1 - retrieve previous lists/sets
+    task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
+
+    # Step 2 - Extract conditions
+    max_hours = int(policy['available_hours'])
+    max_tasks = int(policy['max_tasks'])
+
+    # Step 3 - Check conditions to determine a starting order
+    initial_tasks = []
+    initial_set = set(initial_tasks)
+    while len(initial_tasks)< len(must_include_tasks):
+       progress = False
+       for task in must_include_tasks:
+          if task not in initial_set and all( req in initial_set for req in prerequisite_dict[task]):
+             initial_tasks.append(task)
+             initial_set.add(task)
+             progress = True
+       if not progress:
+          return [], [t['task_id'] for t in tasks], 0, 0
+
+    initial_score, initial_hours = 0,0
+    for task in initial_tasks:
+        initial_score += scores[task]
+        initial_hours += int(task_search[task]['duration'])
+    if len(initial_tasks) > max_tasks or initial_hours > max_hours:
+       Selected_tasks = []
+       return Selected_tasks, [t['task_id'] for t in tasks], 0, 0
+
+
+    # Step 4 - Account for Optional tasks + sort that by efficiency + Optional Candidates
+    optional, candidates = [], []
+    placed_set = initial_set.copy()
+    for task in tasks:
+        if task['task_id'] not in initial_set:
+            optional.append(task['task_id'])
+    ranked_tasks = sorted(optional,key=lambda task_id: (scores[task_id]/int(task_search[task_id]['duration'])),reverse=True)
+    while len(candidates) < len(ranked_tasks):
+        progress = False
+        for task in ranked_tasks:
+            if task not in placed_set and all(req in placed_set for req in prerequisite_dict[task]):
+                candidates.append(task)
+                placed_set.add(task)
+                progress = True
+        if not progress:
+           break
+    remaining_max_score = []
+    for i in range(len(candidates)+1):
+        remaining_max_score.append(0)
+    for j in reversed(range(len(candidates))):
+       remaining_max_score[j] = scores[candidates[j]] + remaining_max_score[j+1]
+    print(initial_tasks, initial_hours, len(candidates), len(remaining_max_score), remaining_max_score[0], remaining_max_score[-1])
 
 
 def validate_dependencies(selected_task_ids, schedule_order, dependencies):
@@ -246,6 +299,7 @@ def main():
    # print("Must-include tasks:", must_include_tasks)
    # print(greedy_strategy(tasks, dependencies, policy))
     #test_backtrack_search()
+    backtracking_strategy(tasks, dependencies, policy)
 
     print("Dependency graph loaded.")
     print("Students should now implement at least two strategies and compare them.")
