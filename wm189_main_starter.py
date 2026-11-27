@@ -280,10 +280,25 @@ def backtracking_strategy(tasks, dependencies, policy):
 def validate_dependencies(selected_task_ids, schedule_order, dependencies):
     """
     Check whether the proposed schedule respects task dependencies.
-
-    Students should complete or adapt this function.
     """
-    raise NotImplementedError("Students must implement dependency validation.")
+    errors = []
+    selected_tasks = set(selected_task_ids)
+    position = {}
+    for i, task_id in enumerate(schedule_order):
+       position[task_id] =  i
+    for task in selected_tasks:
+       if task not in position:
+          errors.append(f"{task} is missing from the schedule order")
+    for item in dependencies:
+       prerequisite_id = item['predecessor_task']
+       dependent_id = item['successor_task']
+       if dependent_id in selected_tasks:
+          if prerequisite_id not in selected_tasks:
+             errors.append(f"{dependent_id} requires {prerequisite_id} which wasn't selected")
+          elif prerequisite_id in position and dependent_id in position:
+             if position[prerequisite_id] >= position[dependent_id]:
+                errors.append(f"{prerequisite_id} must appear before {dependent_id}")
+    return len(errors) == 0, errors
 
 
 def summarise_dataset(tasks, dependencies, policy):
@@ -319,8 +334,14 @@ def main():
    # print("Must-include tasks:", must_include_tasks)
    # print(greedy_strategy(tasks, dependencies, policy))
     #test_backtrack_search()
-    print(backtracking_strategy(tasks, dependencies, policy))
+   # print(backtracking_strategy(tasks, dependencies, policy))
+    test_dependencies = [{'predecessor_task': 'A', 'successor_task': 'B'},
+            {'predecessor_task': 'B', 'successor_task': 'C'}]
 
+    print(validate_dependencies(['A', 'B', 'C'], ['A', 'B', 'C'], test_dependencies))
+    print(validate_dependencies(['A', 'B', 'C'], ['B', 'A', 'C'], test_dependencies))
+    print(validate_dependencies(['B', 'C'], ['B', 'C'], test_dependencies))
+    print(validate_dependencies(['A', 'B', 'C'], ['A', 'B'], test_dependencies))
     print("Dependency graph loaded.")
     print("Students should now implement at least two strategies and compare them.")
 
