@@ -299,6 +299,37 @@ def validate_dependencies(selected_task_ids, schedule_order, dependencies):
              if position[prerequisite_id] >= position[dependent_id]:
                 errors.append(f"{prerequisite_id} must appear before {dependent_id}")
     return len(errors) == 0, errors
+def test_case_4():
+   """Test Case 4 - invalid list"""
+   dummy_dependencies = [{'predecessor_task':'T001', 'successor_task': 'T002'},
+                   {'predecessor_task':'T002', 'successor_task': 'T003'},
+                   {'predecessor_task':'T003', 'successor_task': 'T001'},]
+   dummy_schedule = ['T001','T002','T003']
+   dummy_tasks = [{'task_id':'T001'},{'task_id':'T002'},{'task_id':'T003'}]
+   print(validate_dependencies(dummy_schedule,dummy_schedule,dummy_dependencies))
+   graph = build_dependency_graph(dummy_tasks, dummy_dependencies)
+   degree_per_task = {node: 0 for node in graph}
+   queue = []
+   visited_count = 0
+   for node in graph:
+      for neighbour in graph[node]:
+         degree_per_task[neighbour] += 1
+   for node in degree_per_task:
+      if degree_per_task[node] ==0:
+        queue.append(node)
+   while queue != []:
+      current = queue.pop(0)
+      visited_count += 1
+      for neighbour in graph[current]:
+         degree_per_task[neighbour] -= 1
+         if degree_per_task[neighbour] == 0:
+            queue.append(neighbour)
+   print("Tasks visited:", visited_count, "of", len(graph))
+   if visited_count < len(graph):
+      print("Dependencies has a cycle")
+   else:
+      print("No Cycle detected")
+
 
 
 def summarise_dataset(tasks, dependencies, policy):
@@ -368,6 +399,11 @@ def main():
     print("-----------------------------------")
     print("VALIDATING BACKTRACKING DEPENDENCIES:")
     print(validate_dependencies(backtracking_selected_tasks,backtracking_selected_tasks, dependencies))
+
+    print()
+    print("-----------------------------------")
+    print("TEST CASE 4")
+    test_case_4()
     print("Dependency graph loaded.")
    # print(compute_adjusted_scores(tasks, graph, policy))
     #task_search, prerequisite_dict, must_include_tasks = prepare_task_data(tasks, dependencies)
