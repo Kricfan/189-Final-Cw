@@ -152,8 +152,11 @@ def greedy_strategy(tasks, dependencies, policy):
         scores_per_hour.keys(),
         key=lambda taskid: (
             taskid in must_include_set,
-            scores_per_hour[taskid]),
-        reverse=True)
+            scores_per_hour[taskid],
+            float(task_search[taskid]['base_value'])
+        ),
+        reverse=True
+    )
     # Step 6 - Scan through list of tasks in order, check prerequisites and
     # make sure duration is less than 81
     added_task = True
@@ -254,7 +257,9 @@ def backtracking_strategy(tasks, dependencies, policy):
         if task['task_id'] not in initial_set:
             optional.append(task['task_id'])
     ranked_tasks = sorted(optional, key=lambda task_id: (
-        scores[task_id] / int(task_search[task_id]['duration'])), reverse=True)
+        scores[task_id] / int(task_search[task_id]['duration']),
+        float(task_search[task_id]['base_value'])),
+        reverse=True)
     while len(candidates) < len(ranked_tasks):
         progress = False
         for task in ranked_tasks:
@@ -439,6 +444,18 @@ def main():
     scores = compute_adjusted_scores(tasks, graph, policy)
 
     summarise_dataset(tasks, dependencies, policy)
+    # Checking Feasibility: Ensure that all mandatory tasks and their
+    # prerequisites don't exceed the policy limits itself
+    task_search, prerequisite_dict, must_include_tasks = prepare_task_data(
+        tasks, dependencies)
+    must_hours = sum(int(task_search[t]['duration'])
+                     for t in must_include_tasks)
+    print(
+        f"Must-include tasks: {len(must_include_tasks)} tasks,{must_hours} hours")
+    if (must_hours > int(policy['available_hours'])
+            or len(must_include_tasks) > int(policy['max_tasks'])):
+        print("INFEASIBLE: mandatory tasks and prerequisites exceed the policy limits")
+        sys.exit(1)
     (greedy_selected_tasks, greedy_rejected_tasks,
      greedy_best_hours, greedy_best_no_tasks) = greedy_strategy(
         tasks, dependencies, policy)
@@ -489,12 +506,51 @@ def main():
             backtracking_selected_tasks,
             backtracking_selected_tasks,
             dependencies))
+    print()
+    print("-----------------------------------")
+    print("TEST 1 - EXPECTED FEASIBLE SCHEDULE")
+    print("Greedy Valid:", validate_dependencies(
+        greedy_selected_tasks, greedy_selected_tasks, dependencies)[0])
+    print(
+        "Backtracking Valid:",
+        validate_dependencies(
+            backtracking_selected_tasks,
+            backtracking_selected_tasks,
+            dependencies)[0])
+
+    print()
+    print("-----------------------------------")
+    print("TEST 2 - RESOURCE COMPLIANT SCHEDULE")
+    print(
+        f"Total duration of all tasks: {
+            sum(
+                int(
+                    t['duration']) for t in tasks)}" f" > {
+            policy['available_hours']} available hours")
+    print(
+        f"Rejected: {
+            len(backtracking_rejected_tasks)} of {
+            len(tasks)} tasks")
+
+    print()
+    print("-----------------------------------")
+    print("TEST 3 - DEPENDENCY-SENSITIVE SCHEDULE")
+    order = backtracking_selected_tasks
+    for edge in dependencies:
+        predecessor, successor = edge['predecessor_task'], edge['successor_task']
+        if predecessor in order and successor in order:
+            print(
+                f"predecessor {predecessor} -> successor {successor}: position {
+                    order.index(predecessor)} before " f"{
+                    order.index(successor)} -> {
+                    order.index(predecessor) < order.index(successor)}")
 
     print()
     print("-----------------------------------")
     print("TEST CASE 4 - INVALID CYCLE DETECTION")
     test_case_4()
 
+    print()
     print("-----------------------------------")
     print("TEST CASE 5 - COMPARISON OF BOTH STRATEGIES")
     test_case_5()
